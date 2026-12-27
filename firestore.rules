@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerified() && (
+        request.auth.token.email == 'frhabud58@gmail.com' ||
+        request.auth.token.email == 'frhoo7644@gmail.com' ||
+        request.auth.token.email == 'oxford123y@gmail.com'
+      );
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasUserDoc() {
+      return exists(userPath(request.auth.uid));
+    }
+
+    function currentUserData() {
+      return get(userPath(request.auth.uid)).data;
+    }
+
+    function isOwner() {
+      return isBootstrappedOwner() || (
+        isVerified() &&
+        hasUserDoc() &&
+        currentUserData().role == 'owner' &&
+        currentUserData().isActive == true
+      );
+    }
+
+    function isStaff() {
+      return isBootstrappedOwner() || (
+        isVerified() &&
+        hasUserDoc() &&
+        currentUserData().isActive == true
+      );
+    }
+
+    function isManagerOrOwner() {
+      return isOwner() || (
+        isVerified() &&
+        hasUserDoc() &&
+        currentUserData().isActive == true &&
+        currentUserData().role in ['manager', 'accountant']
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'isActive']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() <= 160 &&
+        data.role in ['owner', 'manager', 'cashier', 'accountant', 'technician'] &&
+        data.isActive is bool;
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasOnly(['value']) &&
+        data.value is number &&
+        data.value >= 0;
+    }
+
+    // Health connection check document (read-only ping)
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // User profiles keyed by Firebase Auth UID (PII isolated to owner or self)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerified() && (request.auth.uid == userId || isOwner());
+      allow list: if isOwner();
+      allow create: if isValidId(userId) && isVerified() && isValidUser(incoming()) &&
+        incoming().uid == userId &&
+        (
+          (isBootstrappedOwner() && userId == request.auth.uid) ||
+          (userId == request.auth.uid && incoming().role == 'cashier' && incoming().isActive == true) ||
+          isOwner()
+        );
+      allow update: if isValidId(userId) && isVerified() && isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        (
+          isOwner() ||
+          (
+            request.auth.uid == userId &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'email', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isOwner() && userId != request.auth.uid;
+    }
+
+    // Store settings
+    match /store_settings/{docId} {
+      allow read: if isStaff();
+      allow write: if isValidId(docId) && isOwner();
+    }
+
+    // Atomic numeric ID counters
+    match /counters/{counterId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(counterId) && isStaff() && isValidCounter(incoming());
+      allow delete: if false;
+    }
+
+    // Categories
+    match /categories/{categoryId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(categoryId) && isStaff();
+      allow delete: if isValidId(categoryId) && isOwner();
+    }
+
+    // Products & stock movements
+    match /products/{productId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(productId) && isStaff();
+      allow delete: if isValidId(productId) && isManagerOrOwner();
+    }
+
+    match /stock_movements/{movementId} {
+      allow read: if isStaff();
+      allow create: if isValidId(movementId) && isStaff();
+      allow delete: if isValidId(movementId) && isManagerOrOwner();
+    }
+
+    // Barcode registry cache
+    match /barcode_registry/{barcodeId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(barcodeId) && isStaff();
+      allow delete: if isValidId(barcodeId) && isOwner();
+    }
+
+    // Employees & HR
+    match /employees/{employeeId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isValidId(employeeId) && isManagerOrOwner();
+    }
+
+    match /attendance/{recordId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(recordId) && isStaff();
+      allow delete: if isValidId(recordId) && isManagerOrOwner();
+    }
+
+    match /payroll_adjustments/{adjId} {
+      allow read: if isManagerOrOwner();
+      allow create, update, delete: if isValidId(adjId) && isOwner();
+    }
+
+    match /payroll_payments/{payId} {
+      allow read: if isManagerOrOwner();
+      allow create, update, delete: if isValidId(payId) && isOwner();
+    }
+
+    // Customers, Suppliers, Purchases
+    match /customers/{customerId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(customerId) && isStaff();
+      allow delete: if isValidId(customerId) && isOwner();
+    }
+
+    match /customer_payments/{payId} {
+      allow read: if isStaff();
+      allow create: if isValidId(payId) && isStaff();
+      allow delete: if isValidId(payId) && isOwner();
+    }
+
+    match /suppliers/{supplierId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(supplierId) && isManagerOrOwner();
+      allow delete: if isValidId(supplierId) && isOwner();
+    }
+
+    match /supplier_payments/{payId} {
+      allow read: if isStaff();
+      allow create: if isValidId(payId) && isManagerOrOwner();
+      allow delete: if isValidId(payId) && isOwner();
+    }
+
+    match /purchases/{purchaseId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(purchaseId) && isManagerOrOwner();
+      allow delete: if isValidId(purchaseId) && isManagerOrOwner();
+    }
+
+    // Sales, Printing, Repairs, Expenses
+    match /sales/{saleId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(saleId) && isStaff();
+      allow delete: if isValidId(saleId) && isManagerOrOwner();
+    }
+
+    match /printing_services/{serviceId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(serviceId) && isStaff();
+      allow delete: if isValidId(serviceId) && isStaff();
+    }
+
+    match /repairs/{repairId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(repairId) && isStaff();
+      allow delete: if isValidId(repairId) && isManagerOrOwner();
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if isStaff();
+      allow create, update: if isValidId(expenseId) && isManagerOrOwner();
+      allow delete: if isValidId(expenseId) && isManagerOrOwner();
+    }
+
+    // Wallets & Fawry
+    match /wallet_accounts/{walletId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isValidId(walletId) && isStaff();
+    }
+
+    match /wallet_openings/{openingId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isValidId(openingId) && isStaff();
+    }
+
+    match /wallet_transactions/{txId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isValidId(txId) && isStaff();
+    }
+
+    match /fawry_openings/{openingId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isValidId(openingId) && isStaff();
+    }
+
+    match /fawry_transactions/{txId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isValidId(txId) && isStaff();
+    }
+
+    // Daily closure monthly archive
+    match /daily_closures/{closureId} {
+      allow read: if isStaff();
+      allow create: if isValidId(closureId) && isStaff();
+      allow update, delete: if isValidId(closureId) && isOwner();
+    }
+
+    // Audit logs (append-only for staff, readable by owners)
+    match /audit_logs/{logId} {
+      allow read: if isOwner();
+      allow create: if isValidId(logId) && isStaff();
+      allow update, delete: if false;
+    }
+  }
+}

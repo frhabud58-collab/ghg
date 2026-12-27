@@ -1,0 +1,10 @@
+{
+  "name": "Remix موبايل ميدو العبور",
+  "description": "نظام متكامل لإدارة محلات الموبايلات والإكسسوارات: نقاط البيع POS، الباركود الذكي، المخزون، الموظفين والعمولات والمرتبات، الصيانة، خدمات الطباعة، العملاء والديون، والتقارير المالية بقاعدة بيانات PostgreSQL.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

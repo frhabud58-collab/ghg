@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F2342" />
+      <stop offset="100%" stop-color="#081220" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2575FC" />
+      <stop offset="100%" stop-color="#1D63DC" />
+    </linearGradient>
+  </defs>
+  <!-- Full-bleed safe-zone background for Android maskable cropping -->
+  <rect width="512" height="512" fill="url(#bg)" />
+  <g transform="translate(82 82) scale(0.68)">
+    <rect x="36" y="36" width="440" height="440" rx="96" fill="url(#accent)" />
+    <rect x="176" y="132" width="160" height="248" rx="28" fill="none" stroke="#FFFFFF" stroke-width="22" />
+    <line x1="230" y1="168" x2="282" y2="168" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" opacity="0.85" />
+    <rect x="206" y="218" width="14" height="86" rx="4" fill="#FFFFFF" />
+    <rect x="232" y="218" width="8" height="86" rx="3" fill="#FFFFFF" />
+    <rect x="252" y="218" width="18" height="86" rx="4" fill="#FFFFFF" />
+    <rect x="282" y="218" width="10" height="86" rx="3" fill="#FFFFFF" />
+    <rect x="302" y="218" width="6" height="86" rx="2" fill="#FFFFFF" />
+    <rect x="192" y="256" width="128" height="10" rx="5" fill="#FBBF24" />
+    <circle cx="256" cy="348" r="10" fill="#FFFFFF" />
+  </g>
+</svg>

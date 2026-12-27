@@ -1,0 +1,385 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated staff or owner account with RBAC role and permissions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number", "description": "Numeric display identifier" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 160 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["owner", "manager", "cashier", "accountant", "technician"] },
+        "employeeId": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "displayName", "role", "isActive"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Store branding, invoice footer, currency, and printer defaults.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "storeName": { "type": "string", "maxLength": 160 },
+        "storePhone": { "type": "string", "maxLength": 60 },
+        "storeAddress": { "type": "string", "maxLength": 300 },
+        "currency": { "type": "string", "maxLength": 20 },
+        "receiptFooter": { "type": "string", "maxLength": 300 },
+        "defaultLabelSize": { "type": "string", "maxLength": 20 },
+        "taxRate": { "type": "string", "maxLength": 20 }
+      },
+      "required": ["storeName", "currency"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "nameAr": { "type": "string", "maxLength": 100 },
+        "nameEn": { "type": "string", "maxLength": 100 },
+        "slug": { "type": "string", "maxLength": 60 },
+        "colorHex": { "type": "string", "maxLength": 20 },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["nameAr", "slug"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Store inventory item with barcode, SKU, cost/sale price, and stock level.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "name": { "type": "string", "maxLength": 200 },
+        "brand": { "type": "string", "maxLength": 120 },
+        "model": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 100 },
+        "barcode": { "type": "string", "maxLength": 80 },
+        "sku": { "type": "string", "maxLength": 80 },
+        "costPrice": { "type": "string", "maxLength": 40 },
+        "salePrice": { "type": "string", "maxLength": 40 },
+        "wholesalePrice": { "type": "string", "maxLength": 40 },
+        "quantity": { "type": "number" },
+        "minStock": { "type": "number" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "name", "category", "quantity"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Immutable stock change audit record for a product.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "productId": { "type": "number" },
+        "changeQty": { "type": "number" },
+        "newQty": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["productId", "changeQty", "reason"]
+    },
+    "BarcodeRegistryEntry": {
+      "title": "BarcodeRegistryEntry",
+      "description": "Cached barcode metadata from local or external lookup.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "barcode": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 200 },
+        "brand": { "type": "string", "maxLength": 120 },
+        "model": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 100 },
+        "source": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["barcode"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Store employee record with base salary and commission setup.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "name": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "jobTitle": { "type": "string", "maxLength": 100 },
+        "baseSalary": { "type": "string", "maxLength": 40 },
+        "commissionType": { "type": "string", "enum": ["percent", "fixed_per_sale", "fixed_per_item"] },
+        "commissionRate": { "type": "string", "maxLength": 40 },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "name", "jobTitle", "isActive"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Daily employee attendance record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "employeeId": { "type": "number" },
+        "workDate": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "enum": ["present", "late", "absent", "leave"] }
+      },
+      "required": ["employeeId", "workDate", "status"]
+    },
+    "PayrollAdjustment": {
+      "title": "PayrollAdjustment",
+      "description": "Bonus, deduction, or advance for monthly payroll.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "employeeId": { "type": "number" },
+        "month": { "type": "string", "maxLength": 10 },
+        "type": { "type": "string", "enum": ["bonus", "deduction", "advance"] },
+        "amount": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["employeeId", "month", "type", "amount"]
+    },
+    "PayrollPayment": {
+      "title": "PayrollPayment",
+      "description": "Monthly payroll payment confirmation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "employeeId": { "type": "number" },
+        "month": { "type": "string", "maxLength": 10 },
+        "netSalary": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["employeeId", "month", "netSalary"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer account and credit balance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "name": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "balanceDue": { "type": "string", "maxLength": 40 },
+        "totalPurchases": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "name"]
+    },
+    "CustomerPayment": {
+      "title": "CustomerPayment",
+      "description": "Debt payment collected from a customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "customerId": { "type": "number" },
+        "amount": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["customerId", "amount"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Supplier account and payable balance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "name": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "balanceDue": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "name"]
+    },
+    "SupplierPayment": {
+      "title": "SupplierPayment",
+      "description": "Payment made to a supplier.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "supplierId": { "type": "number" },
+        "amount": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["supplierId", "amount"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Supplier purchase invoice with line items.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "invoiceNumber": { "type": "string", "maxLength": 60 },
+        "supplierId": { "type": "number" },
+        "subtotal": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "invoiceNumber", "supplierId"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "POS sale invoice with embedded line items.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "invoiceNumber": { "type": "string", "maxLength": 60 },
+        "total": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["completed", "returned", "cancelled"] }
+      },
+      "required": ["id", "invoiceNumber", "total", "status"]
+    },
+    "PrintingService": {
+      "title": "PrintingService",
+      "description": "Copy/print service transaction.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "serviceType": { "type": "string", "maxLength": 100 },
+        "total": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "serviceType", "total"]
+    },
+    "Repair": {
+      "title": "Repair",
+      "description": "Device repair ticket and workflow status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "ticketNumber": { "type": "string", "maxLength": 60 },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["received", "inspecting", "repairing", "ready", "delivered"] }
+      },
+      "required": ["id", "ticketNumber", "customerName", "status"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Daily shop operating expense.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "category": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 200 },
+        "amount": { "type": "string", "maxLength": 40 },
+        "expenseDate": { "type": "string", "maxLength": 16 }
+      },
+      "required": ["id", "title", "amount", "expenseDate"]
+    },
+    "WalletAccount": {
+      "title": "WalletAccount",
+      "description": "Digital wallet account (Vodafone Cash, InstaPay, etc.).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "name": { "type": "string", "maxLength": 100 },
+        "provider": { "type": "string", "maxLength": 40 },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "name", "provider"]
+    },
+    "WalletOpening": {
+      "title": "WalletOpening",
+      "description": "Daily opening/closing balance for a wallet.",
+      "type": "object",
+      "properties": {
+        "walletId": { "type": "number" },
+        "businessDate": { "type": "string", "maxLength": 16 },
+        "openingBalance": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["walletId", "businessDate"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Daily wallet transfer/withdrawal/topup record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "walletId": { "type": "number" },
+        "businessDate": { "type": "string", "maxLength": 16 },
+        "txType": { "type": "string", "enum": ["send_to_customer", "receive_from_customer", "topup", "withdraw_owner"] },
+        "amount": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "walletId", "businessDate", "txType", "amount"]
+    },
+    "FawryOpening": {
+      "title": "FawryOpening",
+      "description": "Daily opening/closing balance for Fawry machine.",
+      "type": "object",
+      "properties": {
+        "businessDate": { "type": "string", "maxLength": 16 },
+        "openingBalance": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["businessDate"]
+    },
+    "FawryTransaction": {
+      "title": "FawryTransaction",
+      "description": "Daily Fawry service or top-up transaction.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "businessDate": { "type": "string", "maxLength": 16 },
+        "serviceType": { "type": "string", "maxLength": 40 },
+        "amount": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "businessDate", "serviceType", "amount"]
+    },
+    "DailyClosure": {
+      "title": "DailyClosure",
+      "description": "Permanent end-of-day profit and sales archive snapshot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "businessDate": { "type": "string", "maxLength": 16 },
+        "month": { "type": "string", "maxLength": 10 },
+        "grossRevenue": { "type": "string", "maxLength": 40 },
+        "netProfit": { "type": "string", "maxLength": 40 },
+        "closedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "businessDate", "month", "netProfit"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only operational audit trail.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 160 },
+        "entityType": { "type": "string", "maxLength": 80 },
+        "entityId": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["action", "entityType"]
+    },
+    "Counter": {
+      "title": "Counter",
+      "description": "Sequential numeric ID counter for ERP collections.",
+      "type": "object",
+      "properties": {
+        "value": { "type": "number" }
+      },
+      "required": ["value"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/User" }, "description": "User accounts keyed by Firebase UID." },
+    "/store_settings/{docId}": { "schema": { "$ref": "#/entities/StoreSettings" }, "description": "Store settings singleton document." },
+    "/categories/{categoryId}": { "schema": { "$ref": "#/entities/Category" }, "description": "Product categories." },
+    "/products/{productId}": { "schema": { "$ref": "#/entities/Product" }, "description": "Inventory products." },
+    "/stock_movements/{movementId}": { "schema": { "$ref": "#/entities/StockMovement" }, "description": "Product stock audit logs." },
+    "/barcode_registry/{barcodeId}": { "schema": { "$ref": "#/entities/BarcodeRegistryEntry" }, "description": "Cached barcode metadata." },
+    "/employees/{employeeId}": { "schema": { "$ref": "#/entities/Employee" }, "description": "Employees and commission configuration." },
+    "/attendance/{recordId}": { "schema": { "$ref": "#/entities/Attendance" }, "description": "Daily attendance records." },
+    "/payroll_adjustments/{adjId}": { "schema": { "$ref": "#/entities/PayrollAdjustment" }, "description": "Monthly payroll bonuses, deductions, advances." },
+    "/payroll_payments/{payId}": { "schema": { "$ref": "#/entities/PayrollPayment" }, "description": "Paid monthly payroll records." },
+    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Customers and credit balances." },
+    "/customer_payments/{payId}": { "schema": { "$ref": "#/entities/CustomerPayment" }, "description": "Customer debt payments." },
+    "/suppliers/{supplierId}": { "schema": { "$ref": "#/entities/Supplier" }, "description": "Suppliers and balances." },
+    "/supplier_payments/{payId}": { "schema": { "$ref": "#/entities/SupplierPayment" }, "description": "Supplier payments." },
+    "/purchases/{purchaseId}": { "schema": { "$ref": "#/entities/Purchase" }, "description": "Supplier purchase invoices." },
+    "/sales/{saleId}": { "schema": { "$ref": "#/entities/Sale" }, "description": "POS sales invoices." },
+    "/printing_services/{serviceId}": { "schema": { "$ref": "#/entities/PrintingService" }, "description": "Printing/copying service logs." },
+    "/repairs/{repairId}": { "schema": { "$ref": "#/entities/Repair" }, "description": "Repair tickets." },
+    "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Operating expenses." },
+    "/wallet_accounts/{walletId}": { "schema": { "$ref": "#/entities/WalletAccount" }, "description": "Configured wallet accounts." },
+    "/wallet_openings/{openingId}": { "schema": { "$ref": "#/entities/WalletOpening" }, "description": "Daily wallet opening/closing balances." },
+    "/wallet_transactions/{txId}": { "schema": { "$ref": "#/entities/WalletTransaction" }, "description": "Wallet transactions." },
+    "/fawry_openings/{openingId}": { "schema": { "$ref": "#/entities/FawryOpening" }, "description": "Daily Fawry opening/closing balances." },
+    "/fawry_transactions/{txId}": { "schema": { "$ref": "#/entities/FawryTransaction" }, "description": "Fawry transactions." },
+    "/daily_closures/{closureId}": { "schema": { "$ref": "#/entities/DailyClosure" }, "description": "Archived daily profit snapshots." },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Audit trail entries." },
+    "/counters/{counterId}": { "schema": { "$ref": "#/entities/Counter" }, "description": "Atomic numeric ID counters." }
+  }
+}
